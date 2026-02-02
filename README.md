@@ -30,7 +30,25 @@ brew install ffmpeg
 **Windows:**
 Stáhněte z https://ffmpeg.org/download.html
 
-## Instalace
+## Rychlá instalace (doporučeno)
+
+**Linux/macOS:**
+```bash
+chmod +x setup.sh
+./setup.sh
+```
+
+**Windows:**
+```cmd
+setup.bat
+```
+
+Setup skript automaticky:
+- Zkontroluje Python a ffmpeg
+- Vytvoří virtuální prostředí
+- Nainstaluje všechny závislosti
+
+## Manuální instalace
 
 1. Naklonujte repozitář:
 ```bash
