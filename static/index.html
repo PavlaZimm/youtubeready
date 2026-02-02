@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Transcription - Přepis videí</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #e4e4e4;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            color: #fff;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 1.1rem;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            background: rgba(0, 0, 0, 0.3);
+            color: #fff;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #ff6b6b;
+        }
+
+        input[type="text"]::placeholder {
+            color: #666;
+        }
+
+        button {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #ff6b6b, #ff8e53);
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(255, 107, 107, 0.3);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .options {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        .checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #ff6b6b;
+        }
+
+        .video-info {
+            display: none;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .video-info.visible {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .video-info img {
+            width: 160px;
+            border-radius: 8px;
+        }
+
+        .video-info .details h3 {
+            color: #fff;
+            margin-bottom: 8px;
+        }
+
+        .video-info .details p {
+            color: #888;
+            font-size: 0.9rem;
+        }
+
+        .status {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .status.visible {
+            display: block;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: #ff6b6b;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .status-text {
+            color: #888;
+            font-size: 1.1rem;
+        }
+
+        .result {
+            display: none;
+        }
+
+        .result.visible {
+            display: block;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .result-header h2 {
+            color: #fff;
+            font-size: 1.3rem;
+        }
+
+        .result-meta {
+            display: flex;
+            gap: 15px;
+            font-size: 0.85rem;
+        }
+
+        .result-meta span {
+            background: rgba(255, 107, 107, 0.2);
+            color: #ff8e53;
+            padding: 5px 12px;
+            border-radius: 20px;
+        }
+
+        .transcript-box {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            line-height: 1.8;
+            font-size: 1rem;
+            white-space: pre-wrap;
+        }
+
+        .transcript-box::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .transcript-box::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+        }
+
+        .transcript-box::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .actions button {
+            flex: 1;
+            padding: 12px 20px;
+            font-size: 0.9rem;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.2);
+            box-shadow: none;
+        }
+
+        .error {
+            background: rgba(255, 71, 87, 0.2);
+            border: 1px solid rgba(255, 71, 87, 0.3);
+            color: #ff6b6b;
+            padding: 15px 20px;
+            border-radius: 12px;
+            display: none;
+        }
+
+        .error.visible {
+            display: block;
+        }
+
+        footer {
+            text-align: center;
+            color: #555;
+            margin-top: 40px;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 600px) {
+            .input-group {
+                flex-direction: column;
+            }
+
+            .video-info.visible {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .result-header {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>YouTube Transcription</h1>
+            <p class="subtitle">Automaticky přepisujte YouTube videa do textu</p>
+        </header>
+
+        <div class="card">
+            <div class="input-group">
+                <input type="text" id="urlInput" placeholder="Vložte odkaz na YouTube video...">
+                <button id="transcribeBtn" onclick="startTranscription()">Přepsat</button>
+            </div>
+
+            <div class="options">
+                <div class="checkbox-wrapper">
+                    <input type="checkbox" id="useWhisper" checked>
+                    <label for="useWhisper">Použít Whisper AI (pokud nejsou dostupné titulky)</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="video-info" id="videoInfo">
+            <img id="thumbnail" src="" alt="Thumbnail">
+            <div class="details">
+                <h3 id="videoTitle"></h3>
+                <p id="videoChannel"></p>
+                <p id="videoDuration"></p>
+            </div>
+        </div>
+
+        <div class="card status" id="status">
+            <div class="spinner"></div>
+            <p class="status-text" id="statusText">Načítám informace o videu...</p>
+        </div>
+
+        <div class="error" id="error"></div>
+
+        <div class="card result" id="result">
+            <div class="result-header">
+                <h2>Přepis</h2>
+                <div class="result-meta">
+                    <span id="methodBadge"></span>
+                    <span id="languageBadge"></span>
+                </div>
+            </div>
+            <div class="transcript-box" id="transcript"></div>
+            <div class="actions">
+                <button class="btn-secondary" onclick="copyToClipboard()">Kopírovat text</button>
+                <button class="btn-secondary" onclick="downloadText()">Stáhnout jako TXT</button>
+                <button onclick="resetForm()">Nový přepis</button>
+            </div>
+        </div>
+
+        <footer>
+            <p>Používá YouTube titulky nebo OpenAI Whisper pro transkripci</p>
+        </footer>
+    </div>
+
+    <script>
+        const urlInput = document.getElementById('urlInput');
+        const transcribeBtn = document.getElementById('transcribeBtn');
+        const useWhisper = document.getElementById('useWhisper');
+        const videoInfo = document.getElementById('videoInfo');
+        const status = document.getElementById('status');
+        const statusText = document.getElementById('statusText');
+        const error = document.getElementById('error');
+        const result = document.getElementById('result');
+        const transcript = document.getElementById('transcript');
+
+        let currentTranscript = '';
+        let currentVideoTitle = '';
+
+        function formatDuration(seconds) {
+            const hrs = Math.floor(seconds / 3600);
+            const mins = Math.floor((seconds % 3600) / 60);
+            const secs = seconds % 60;
+
+            if (hrs > 0) {
+                return `${hrs}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function showError(message) {
+            error.textContent = message;
+            error.classList.add('visible');
+            status.classList.remove('visible');
+        }
+
+        function hideError() {
+            error.classList.remove('visible');
+        }
+
+        async function startTranscription() {
+            const url = urlInput.value.trim();
+
+            if (!url) {
+                showError('Prosím vložte odkaz na YouTube video');
+                return;
+            }
+
+            // Reset UI
+            hideError();
+            result.classList.remove('visible');
+            videoInfo.classList.remove('visible');
+            status.classList.add('visible');
+            statusText.textContent = 'Načítám informace o videu...';
+            transcribeBtn.disabled = true;
+
+            try {
+                // Get video info first
+                const infoResponse = await fetch('/api/video-info', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url })
+                });
+
+                if (!infoResponse.ok) {
+                    const errorData = await infoResponse.json();
+                    throw new Error(errorData.detail || 'Nepodařilo se načíst informace o videu');
+                }
+
+                const infoData = await infoResponse.json();
+
+                // Show video info
+                document.getElementById('thumbnail').src = infoData.info.thumbnail;
+                document.getElementById('videoTitle').textContent = infoData.info.title;
+                document.getElementById('videoChannel').textContent = infoData.info.channel;
+                document.getElementById('videoDuration').textContent = formatDuration(infoData.info.duration);
+                videoInfo.classList.add('visible');
+                currentVideoTitle = infoData.info.title;
+
+                // Start transcription
+                statusText.textContent = 'Přepisuji video... (může to chvíli trvat)';
+
+                const transcribeResponse = await fetch('/api/transcribe', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        url,
+                        use_whisper: useWhisper.checked
+                    })
+                });
+
+                if (!transcribeResponse.ok) {
+                    const errorData = await transcribeResponse.json();
+                    throw new Error(errorData.detail || 'Nepodařilo se přepsat video');
+                }
+
+                const transcribeData = await transcribeResponse.json();
+
+                if (!transcribeData.success) {
+                    throw new Error(transcribeData.error || 'Přepis se nezdařil');
+                }
+
+                // Show result
+                status.classList.remove('visible');
+                currentTranscript = transcribeData.text;
+                transcript.textContent = currentTranscript;
+
+                // Update badges
+                const methodNames = {
+                    'youtube_captions': 'YouTube titulky',
+                    'whisper': 'Whisper AI'
+                };
+                document.getElementById('methodBadge').textContent = methodNames[transcribeData.method] || transcribeData.method;
+                document.getElementById('languageBadge').textContent = `Jazyk: ${transcribeData.language || 'neznámý'}`;
+
+                result.classList.add('visible');
+
+            } catch (err) {
+                showError(err.message);
+            } finally {
+                transcribeBtn.disabled = false;
+            }
+        }
+
+        function copyToClipboard() {
+            navigator.clipboard.writeText(currentTranscript).then(() => {
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = 'Zkopírováno!';
+                setTimeout(() => btn.textContent = originalText, 2000);
+            });
+        }
+
+        function downloadText() {
+            const blob = new Blob([currentTranscript], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${currentVideoTitle || 'transcript'}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function resetForm() {
+            urlInput.value = '';
+            videoInfo.classList.remove('visible');
+            result.classList.remove('visible');
+            hideError();
+            currentTranscript = '';
+            currentVideoTitle = '';
+        }
+
+        // Allow Enter key to submit
+        urlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                startTranscription();
+            }
+        });
+    </script>
+</body>
+</html>
